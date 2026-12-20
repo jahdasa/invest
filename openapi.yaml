@@ -589,6 +589,96 @@ paths:
           $ref: '#/components/responses/ServiceUnavailable'
 
 
+  /portfolios/state-and-transactions:
+    post:
+      operationId: getPortfolioStatesAndTransactions
+      summary: Get current balances, positions and transaction history for multiple portfolios
+      description: |
+        Returns one result per distinct ID in first-requested order.
+        The time range and optional filters apply only to transaction history.
+        Each portfolio has its own page count. Current state may have changed after `to`.
+        Supply local ISO 8601 timestamps without a UTC offset for `from` and `to`.
+        Both are optional. The response returns the effective range [from, to).
+        With both omitted, history starts at midnight after the latest finalized
+        day and ends at the time of the request.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PortfolioStateAndTransactionsRequest'
+            example:
+              portfolioIds: [112799999988881, 112799222233331, 11293602281]
+              from: '2026-08-01T00:00:00'
+              to: '2026-12-20T00:00:00'
+              transactionType: null
+              transactionStatus: null
+              page: 0
+              pageSize: 50
+      responses:
+        '200':
+          description: Current state and a page of transactions for each portfolio
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortfolioStateAndTransactionsResponse'
+              example:
+                from: '2026-08-01T00:00:00'
+                to: '2026-12-20T00:00:00'
+                page: 0
+                pageSize: 50
+                portfolioResults:
+                  - portfolioId: 112799999988881
+                    lastState:
+                      cashBalance: 5500000
+                      debt: 0
+                      cashLastUpdatedAt: '2026-12-16T10:15:32'
+                      positions:
+                        - isin: IRTKMOFD0001
+                          quantity: 100
+                          wac: 45000
+                          lastUpdatedAt: '2026-12-16T10:15:32'
+                    transactionHistory:
+                      totalPages: 1
+                      transactions:
+                        - transactionId: 900002
+                          type: BUY
+                          statusCode: FINALIZED
+                          amount: 4500000
+                          timestamp: '2026-12-16T06:45:30Z'
+                          trade:
+                            isin: IRTKMOFD0001
+                            symbol: عیار
+                            symbolName: صندوق عیار مفید
+                            quantity: 100
+                            price: 45000
+                        - transactionId: 900001
+                          type: DEPOSIT
+                          statusCode: FINALIZED
+                          amount: 10000000
+                          timestamp: '2026-12-15T05:30:00Z'
+                  - portfolioId: 112799222233331
+                    lastState:
+                      cashBalance: 2000000
+                      debt: 0
+                      cashLastUpdatedAt: '2026-07-28T09:00:00'
+                      positions: []
+                    transactionHistory:
+                      totalPages: 0
+                      transactions: []
+                  - portfolioId: 11293602281
+                    lastState:
+                      cashBalance: null
+                      debt: null
+                      cashLastUpdatedAt: null
+                      positions: []
+                    transactionHistory:
+                      totalPages: 0
+                      transactions: []
+
+        '400':
+          description: Invalid request, including a start time at or after the end time.
+
   /portfolios/{portfolioId}/details:
     get:
       operationId: getPortfolioDetails
@@ -1364,6 +1454,85 @@ components:
           format: int64
           description: marketValue + cashValue - debt, in Rial.
 
+
+    PortfolioStateAndTransactionsRequest:
+      type: object
+      required: [portfolioIds]
+      properties:
+        portfolioIds:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items: {type: integer, format: int64, minimum: 1}
+        from:
+          type: string
+          nullable: true
+          description: >
+            Inclusive local start. If omitted or null, defaults to midnight on the
+            calendar day after the latest finalized end-of-day run. Supply an
+            explicit start if no day has been finalized.
+        to:
+          type: string
+          nullable: true
+          description: >
+            Exclusive local end. If omitted or null, defaults to the time of the request.
+        transactionType:
+          type: string
+          nullable: true
+          enum: [BUY, SELL, DEPOSIT, WITHDRAWAL, null]
+          description: Omit or send null for all types.
+        transactionStatus:
+          type: string
+          nullable: true
+          enum: [DRAFT, APPROVED, FINALIZED, REJECTED, CANCELLED, INVALID, PENDING, null]
+          description: Omit or send null for all statuses.
+        page: {type: integer, minimum: 0, default: 0}
+        pageSize: {type: integer, minimum: 1, maximum: 50, default: 10, nullable: true}
+
+    PortfolioStateAndTransactionsResponse:
+      type: object
+      properties:
+        from: {type: string}
+        to: {type: string}
+        page: {type: integer}
+        pageSize: {type: integer}
+        portfolioResults:
+          type: array
+          items:
+            type: object
+            properties:
+              portfolioId: {type: integer, format: int64}
+              lastState:
+                type: object
+                properties:
+                  cashBalance: {type: integer, format: int64, nullable: true, description: Current T0 balance in Rial.}
+                  debt: {type: integer, format: int64, nullable: true, description: Current debt in Rial.}
+                  cashLastUpdatedAt:
+                    type: string
+                    nullable: true
+                    description: Last update of the cash record. Null when no cash record exists.
+                    example: '2026-12-20T09:30:00'
+                  positions:
+                    type: array
+                    description: Current positions with nonzero quantity.
+                    items:
+                      type: object
+                      properties:
+                        isin: {type: string}
+                        quantity: {type: integer, format: int64}
+                        wac: {type: number, description: Weighted average cost per whole unit.}
+                        lastUpdatedAt:
+                          type: string
+                          description: Last update of this position.
+                          example: '2026-12-20T09:45:00'
+              transactionHistory:
+                type: object
+                properties:
+                  totalPages: {type: integer, minimum: 0}
+                  transactions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PortfolioTransaction'
 
     PortfolioTransactionResponse:
       type: object
