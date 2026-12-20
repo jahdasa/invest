@@ -308,6 +308,40 @@
       "response": []
     },
     {
+      "name": "portfolio-state-and-transactions",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{sandboxToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "https://vestapi-sandbox.emofid.com/bimehma/api/v1/portfolios/state-and-transactions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"portfolioIds\": [\n    112799999988881,\n    112799222233331,\n    11293602281\n  ],\n  \"from\": \"2026-08-01T00:00:00\",\n  \"to\": \"2026-12-20T00:00:00\",\n  \"transactionType\": null,\n  \"transactionStatus\": null,\n  \"page\": 0,\n  \"pageSize\": 50\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Set sandboxToken to a Sandbox access token. Omit from or set it to null to start at midnight after the latest finalized day. If no day is finalized, supply from. Omit to or set it to null to end at request time. The response returns the effective range [from, to). Date and transaction filters apply only to the independently paginated history of each portfolio. lastState.cashLastUpdatedAt tracks cash and positions[].lastUpdatedAt tracks each holding."
+      },
+      "response": []
+    },
+    {
       "name": "transaction",
       "request": {
         "method": "GET",
