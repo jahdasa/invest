@@ -598,23 +598,37 @@ paths:
         The time range and optional filters apply only to transaction history.
         Each portfolio has its own page count. Current state may have changed after `to`.
         Supply local ISO 8601 timestamps without a UTC offset for `from` and `to`.
-        Both are optional. The response returns the effective range [from, to).
+        Omitting either timestamp has the same effect as sending null.
+        The history query uses the exact range returned in the response [from, to).
         With both omitted, history starts at midnight after the latest finalized
-        day and ends at the time of the request.
+        day and ends at the time of the request. If no day has been finalized,
+        provide `from`. Reuse both returned timestamps on subsequent pages
+        to keep the range fixed.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/PortfolioStateAndTransactionsRequest'
-            example:
-              portfolioIds: [112799999988881, 112799222233331, 11293602281]
-              from: '2026-08-01T00:00:00'
-              to: '2026-12-20T00:00:00'
-              transactionType: null
-              transactionStatus: null
-              page: 0
-              pageSize: 50
+            examples:
+              explicitRange:
+                summary: Use the supplied start and end times
+                value:
+                  portfolioIds: [112799999988881, 112799222233331, 11293602281]
+                  from: '2026-08-01T00:00:00'
+                  to: '2026-12-20T00:00:00'
+                  transactionType: null
+                  transactionStatus: null
+                  page: 0
+                  pageSize: 50
+              defaultRange:
+                summary: From midnight after the latest finalized day until request time
+                value:
+                  portfolioIds: [112799999988881, 112799222233331, 11293602281]
+                  transactionType: null
+                  transactionStatus: null
+                  page: 0
+                  pageSize: 50
       responses:
         '200':
           description: Current state and a page of transactions for each portfolio
@@ -677,7 +691,9 @@ paths:
                       transactions: []
 
         '400':
-          description: Invalid request, including a start time at or after the end time.
+          description: >
+            Invalid request. The effective start must precede the end.
+            If no day has been finalized, omitting from or sending null also returns HTTP 400.
 
   /portfolios/{portfolioId}/details:
     get:

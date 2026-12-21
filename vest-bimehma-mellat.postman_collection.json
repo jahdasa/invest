@@ -337,7 +337,41 @@
             }
           }
         },
-        "description": "Set sandboxToken to a Sandbox access token. Omit from or set it to null to start at midnight after the latest finalized day. If no day is finalized, supply from. Omit to or set it to null to end at request time. The response returns the effective range [from, to). Date and transaction filters apply only to the independently paginated history of each portfolio. lastState.cashLastUpdatedAt tracks cash and positions[].lastUpdatedAt tracks each holding."
+        "description": "Set sandboxToken to a Sandbox access token. Omit from or set it to null to start at midnight after the latest finalized day. If no day is finalized, missing or null from returns HTTP 400. Omit to or set it to null to end at request time. The history query uses the exact range returned in the response [from, to). Date and transaction filters apply only to the independently paginated history of each portfolio. lastState.cashLastUpdatedAt tracks cash and positions[].lastUpdatedAt tracks each holding."
+      },
+      "response": []
+    },
+    {
+      "name": "portfolio-state-and-transactions (without from and to)",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{sandboxToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "https://vestapi-sandbox.emofid.com/bimehma/api/v1/portfolios/state-and-transactions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"portfolioIds\": [\n    112799999988881,\n    112799222233331,\n    11293602281\n  ],\n  \"transactionType\": null,\n  \"transactionStatus\": null,\n  \"page\": 0,\n  \"pageSize\": 50\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Set sandboxToken to a Sandbox access token. This request omits both dates. History starts at midnight on the calendar day after the latest finalized day and ends at request time. If no day has been finalized, send from explicitly to avoid HTTP 400. Reuse the returned from and to on subsequent pages to keep the same range."
       },
       "response": []
     },
